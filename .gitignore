@@ -1,0 +1,12 @@
+node_modules/
+www/
+dist/
+chave-android/
+site/
+*.jks
+*.keystore
+*.apk
+*.aab
+*.exe
+*.zip
+*.log

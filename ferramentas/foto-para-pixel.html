@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foto → Pixel Art | THE LAST HUMAN</title>
+<style>
+  :root { --bg:#0c0a18; --panel:#16122a; --line:#3a3258; --txt:#e8e4f8; --dim:#8a80a8; --acc:#ffd040; --red:#ff2a4d; --cy:#40f0ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.45 system-ui, Segoe UI, sans-serif; }
+  header { padding:18px 24px 8px; }
+  h1 { margin:0; font:800 26px/1.1 'Courier New', monospace; letter-spacing:1px; color:var(--acc); }
+  h1 span { color:var(--red); }
+  .sub { margin:4px 0 0; color:var(--dim); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px; padding:16px 24px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  h2 { margin:0 0 10px; font:700 16px 'Courier New', monospace; color:var(--cy); }
+  .drop { display:block; border:2px dashed var(--line); border-radius:8px; padding:12px; text-align:center; cursor:pointer; color:var(--dim); margin-bottom:10px; }
+  .drop:hover, .drop.over { border-color:var(--acc); color:var(--acc); }
+  .drop input { display:none; }
+  canvas.big { width:100%; max-width:320px; aspect-ratio:1; display:block; margin:0 auto 8px; background:#000; border-radius:6px; cursor:grab; touch-action:none; }
+  canvas.pix { image-rendering:pixelated; image-rendering:crisp-edges; background:repeating-conic-gradient(#221c38 0% 25%, #1a1530 0% 50%) 0 0/16px 16px; border-radius:6px; display:block; margin:0 auto 8px; }
+  .row { display:flex; align-items:center; gap:10px; margin:6px 0; flex-wrap:wrap; }
+  .row label { min-width:110px; color:var(--dim); }
+  .row input[type=range] { flex:1; min-width:120px; }
+  .row output { min-width:28px; text-align:right; color:var(--acc); font-family:monospace; }
+  select, button { font:inherit; background:#221c3a; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+  button { cursor:pointer; }
+  button.main { background:var(--acc); color:#14101c; border:none; font-weight:700; width:100%; padding:10px; margin-top:8px; }
+  button.main:hover { filter:brightness(1.1); }
+  .colors { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0; }
+  .colors label { display:flex; flex-direction:column; align-items:center; font-size:12px; color:var(--dim); gap:3px; }
+  .colors input { width:44px; height:30px; border:1px solid var(--line); border-radius:5px; background:none; padding:0; cursor:pointer; }
+  .hint { color:var(--dim); font-size:13px; margin:4px 0; }
+  .help { margin:0 24px 28px; background:#101a14; border:1px solid #2a5a3a; border-radius:10px; padding:14px 18px; }
+  .help h2 { color:#6aff8a; }
+  .help ol { margin:6px 0; padding-left:20px; }
+  code { background:#221c3a; padding:1px 5px; border-radius:4px; color:var(--acc); }
+  .note { color:#ff8aa0; font-size:13px; }
+  .stage { display:flex; gap:10px; justify-content:center; align-items:flex-end; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FOTO <span>→</span> PIXEL ART</h1>
+  <p class="sub">Transforme pessoas reais em heróis de <b>THE LAST HUMAN</b>. Tudo roda no seu computador: a foto não é enviada para lugar nenhum.</p>
+</header>
+
+<div class="grid">
+  <!-- 1. FOTO -->
+  <section>
+    <h2>1. ESCOLHA A FOTO</h2>
+    <label class="drop" id="drop">📷 Clique aqui ou arraste uma foto<input type="file" id="file" accept="image/*"></label>
+    <canvas id="src" class="big" width="320" height="320"></canvas>
+    <div class="row"><label>Zoom</label><input type="range" id="zoom" min="0.2" max="6" step="0.01" value="1"><output id="zoomV">1.0</output></div>
+    <p class="hint">Arraste a foto com o mouse e use o zoom para <b>encaixar o rosto dentro do oval amarelo</b>. Fotos de frente, bem iluminadas e com fundo liso funcionam melhor.</p>
+  </section>
+
+  <!-- 2. RETRATO -->
+  <section>
+    <h2>2. RETRATO EM PIXEL ART</h2>
+    <div class="stage"><canvas id="portrait" class="pix" width="48" height="48" style="width:240px;height:240px"></canvas></div>
+    <div class="row"><label>Tamanho</label>
+      <select id="psize"><option value="32">32 x 32 (bem retrô)</option><option value="48" selected>48 x 48 (recomendado)</option><option value="64">64 x 64 (mais detalhe)</option></select></div>
+    <div class="row"><label>Nº de cores</label><input type="range" id="pcolors" min="4" max="32" value="14"><output id="pcolorsV">14</output></div>
+    <div class="row"><label>Contraste</label><input type="range" id="pcontrast" min="0.6" max="1.8" step="0.05" value="1.15"><output id="pcontrastV">1.15</output></div>
+    <div class="row"><label>Saturação</label><input type="range" id="psat" min="0" max="2" step="0.05" value="1.2"><output id="psatV">1.2</output></div>
+    <div class="row"><label><input type="checkbox" id="pbg" checked> Tirar fundo</label><input type="range" id="ptol" min="5" max="120" value="45"><output id="ptolV">45</output></div>
+    <div class="row"><label><input type="checkbox" id="poutline" checked> Contorno escuro</label></div>
+    <p class="hint">O retrato aparece na seleção de heróis, nos diálogos da história e no canto da tela durante o jogo.</p>
+    <button class="main" id="dlPortrait">⬇ BAIXAR RETRATO</button>
+  </section>
+
+  <!-- 3. PERSONAGEM -->
+  <section>
+    <h2>3. PERSONAGEM DO JOGO (16x16)</h2>
+    <div class="stage">
+      <canvas id="spritePrev" class="pix" width="40" height="28" style="width:240px;height:168px"></canvas>
+    </div>
+    <div class="stage"><canvas id="sheet" class="pix" width="64" height="16" style="width:256px;height:64px"></canvas></div>
+    <p class="hint" style="text-align:center">parado · andando 1 · andando 2 · atacando</p>
+    <div class="row"><label>Herói</label><select id="hero"></select></div>
+    <div class="row"><label>Cabelo</label><select id="hair"></select></div>
+    <div class="row"><label><input type="checkbox" id="glasses"> Óculos</label><label><input type="checkbox" id="beard"> Barba</label></div>
+    <div class="colors">
+      <label>Pele<input type="color" id="cS"></label>
+      <label>Cabelo<input type="color" id="cH"></label>
+      <label>Roupa<input type="color" id="cC"></label>
+      <label>Calça<input type="color" id="cP"></label>
+      <label>Sapato<input type="color" id="cB"></label>
+      <label>Detalhe<input type="color" id="cA"></label>
+    </div>
+    <button id="fromPhoto" style="width:100%">🎨 Pegar cor da pele e do cabelo da foto</button>
+    <p class="hint">Num boneco de 16x16 não cabe um rosto de verdade. Ele fica parecido com a pessoa pelo <b>cabelo, tom de pele, óculos, barba e roupa</b>. Quem mostra o rosto de verdade é o retrato.</p>
+    <button class="main" id="dlSprite">⬇ BAIXAR PERSONAGEM</button>
+  </section>
+</div>
+
+<div class="help">
+  <h2>DEPOIS DE BAIXAR</h2>
+  <ol>
+    <li>Os arquivos vão para a sua pasta <b>Downloads</b> com o nome certo, por exemplo <code>dan.png</code> e <code>dan_retrato.png</code>.</li>
+    <li>Mova os dois para a pasta do jogo: <code>assets/personagens/</code>.</li>
+    <li>Abra o jogo de novo (ou aperte F5). Pronto: o herói agora é a pessoa da foto.</li>
+  </ol>
+  <p class="note">Se o navegador renomear o arquivo para <code>dan (1).png</code>, apague o "(1)" antes de mover.</p>
+</div>
+
+<script src="../js/util.js"></script>
+<script src="../js/font.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/sprites.js"></script>
+<script>
+// ---------------- estilos de cabelo ----------------
+const HEADS = {
+  'Curto': ['................','.....OOOOOO.....','....OHHHHHHO....','...OHHHHHHHHO...','...OHHHSSSSSO...','...OHSSSESESO...','...OHSSSSSSSO...','....OOssssOO....'],
+  'Comprido': ['................','.....OOOOOO.....','....OHHHHHHO....','...OHHHHHHHHO...','..OHHHHSSSSSO...','..OHHHSSSESEO...','..OHHHSSSSSSO...','..OHHOOssssOO...'],
+  'Cacheado / Black power': ['....OOOOOOOO....','...OHHHHHHHHO...','..OHHHHHHHHHHO..','..OHHHHHHHHHHO..','..OHHHHSSSSSHO..','..OHHHSSSESEHO..','...OHHSSSSSSO...','....OOssssOO....'],
+  'Raspado': ['................','................','.....OOOOOO.....','....OHHHHHHO....','...OHHSSSSSSO...','...OSSSSESESO...','...OSSSSSSSSO...','....OOssssOO....'],
+  'Boné': ['................','.....OOOOOO.....','....OAAAAAAO....','...OAAAAAAAAOO..','...OHAAAAAAAAAO.','...OHSSSESESO...','...OHSSSSSSSO...','....OOssssOO....'],
+};
+CHARACTERS.forEach((c) => { HEADS['Cabelo atual de ' + c.name] = c.head; });
+
+const $ = (id) => document.getElementById(id);
+const src = $('src'), sctx = src.getContext('2d');
+const [crop, cropCtx] = makeCanvas(320, 320);
+let img = null, zoom = 1, ox = 0, oy = 0;
+
+// ---------------- foto ----------------
+function loadFile(f) {
+  if (!f || !f.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => {
+    img = im;
+    zoom = 320 / Math.min(im.width, im.height);
+    $('zoom').min = (zoom * 0.4).toFixed(3); $('zoom').max = (zoom * 6).toFixed(3); $('zoom').value = zoom;
+    ox = (320 - im.width * zoom) / 2; oy = (320 - im.height * zoom) / 2;
+    redrawSrc(); autoColors(); update();
+  };
+  im.src = url;
+}
+$('file').onchange = (e) => loadFile(e.target.files[0]);
+const drop = $('drop');
+['dragover', 'dragenter'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove('over')));
+drop.addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+src.addEventListener('dragover', (e) => e.preventDefault());
+src.addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+
+let drag = null;
+src.addEventListener('pointerdown', (e) => { if (!img) return; drag = { x: e.clientX, y: e.clientY, ox, oy }; src.setPointerCapture(e.pointerId); src.style.cursor = 'grabbing'; });
+src.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const k = 320 / src.getBoundingClientRect().width;
+  ox = drag.ox + (e.clientX - drag.x) * k; oy = drag.oy + (e.clientY - drag.y) * k;
+  redrawSrc(); scheduleUpdate();
+});
+src.addEventListener('pointerup', () => { drag = null; src.style.cursor = 'grab'; });
+$('zoom').oninput = () => {
+  if (!img) return;
+  const nz = parseFloat($('zoom').value);
+  ox = 160 - (160 - ox) * (nz / zoom); oy = 160 - (160 - oy) * (nz / zoom); zoom = nz;
+  $('zoomV').textContent = (nz / (320 / Math.min(img.width, img.height))).toFixed(1);
+  redrawSrc(); scheduleUpdate();
+};
+
+function redrawSrc() {
+  cropCtx.imageSmoothingEnabled = true;
+  cropCtx.fillStyle = '#ffffff'; cropCtx.fillRect(0, 0, 320, 320);
+  if (img) cropCtx.drawImage(img, ox, oy, img.width * zoom, img.height * zoom);
+  sctx.drawImage(crop, 0, 0);
+  if (!img) {
+    sctx.fillStyle = '#0c0a18'; sctx.fillRect(0, 0, 320, 320);
+    sctx.fillStyle = '#8a80a8'; sctx.font = '16px system-ui'; sctx.textAlign = 'center';
+    sctx.fillText('Nenhuma foto ainda', 160, 165);
+  }
+  sctx.strokeStyle = '#ffd040'; sctx.lineWidth = 2; sctx.setLineDash([6, 5]);
+  sctx.beginPath(); sctx.ellipse(160, 166, 92, 118, 0, 0, Math.PI * 2); sctx.stroke();
+  sctx.setLineDash([]);
+}
+
+// ---------------- retrato ----------------
+function downscale(canvas, n) {
+  let cur = canvas, w = canvas.width;
+  while (w / 2 >= n * 1.5) {
+    w = Math.round(w / 2);
+    const [c, x] = makeCanvas(w, w); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(cur, 0, 0, w, w); cur = c;
+  }
+  const [c, x] = makeCanvas(n, n); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(cur, 0, 0, n, n);
+  return c;
+}
+function medianCut(px, k) {
+  let boxes = [px];
+  while (boxes.length < k) {
+    let bi = -1, br = -1, bc = 0;
+    boxes.forEach((b, i) => {
+      if (b.length < 2) return;
+      for (let c = 0; c < 3; c++) {
+        let mn = 255, mx = 0;
+        for (const p of b) { if (p[c] < mn) mn = p[c]; if (p[c] > mx) mx = p[c]; }
+        if (mx - mn > br) { br = mx - mn; bi = i; bc = c; }
+      }
+    });
+    if (bi < 0 || br < 4) break;
+    const b = boxes[bi]; b.sort((a, c) => a[bc] - c[bc]);
+    const m = b.length >> 1;
+    boxes.splice(bi, 1, b.slice(0, m), b.slice(m));
+  }
+  return boxes.map((b) => {
+    let r = 0, g = 0, bl = 0;
+    for (const p of b) { r += p[0]; g += p[1]; bl += p[2]; }
+    return [Math.round(r / b.length), Math.round(g / b.length), Math.round(bl / b.length)];
+  });
+}
+const cdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+function makePortrait() {
+  const n = parseInt($('psize').value);
+  const small = downscale(crop, n);
+  const x = small.getContext('2d');
+  const id = x.getImageData(0, 0, n, n), d = id.data;
+  const con = parseFloat($('pcontrast').value), sat = parseFloat($('psat').value);
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    const l = 0.299 * r + 0.587 * g + 0.114 * b;
+    r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat;
+    r = (r - 128) * con + 128; g = (g - 128) * con + 128; b = (b - 128) * con + 128;
+    d[i] = clamp(r, 0, 255); d[i + 1] = clamp(g, 0, 255); d[i + 2] = clamp(b, 0, 255); d[i + 3] = 255;
+  }
+  const alpha = new Uint8Array(n * n).fill(1);
+  if ($('pbg').checked) {
+    // remove a área parecida com o fundo que está ligada às bordas da imagem
+    const tol = parseFloat($('ptol').value);
+    const q = [];
+    const px = (i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]];
+    // cor do fundo = mediana das bordas de cima e dos lados
+    const border = [];
+    for (let i = 0; i < n; i++) border.push(i, i * n, i * n + n - 1);
+    const ref = [0, 1, 2].map((k) => { const a = border.map((i) => d[i * 4 + k]).sort((p, q2) => p - q2); return a[a.length >> 1]; });
+    const isBg = (i) => cdist(px(i), ref) < tol;
+    for (const i of border) if (isBg(i)) q.push(i);
+    for (let i = 0; i < n; i++) if (isBg((n - 1) * n + i)) q.push((n - 1) * n + i);
+    const seen = new Uint8Array(n * n);
+    while (q.length) {
+      const i = q.pop();
+      if (seen[i]) continue; seen[i] = 1;
+      alpha[i] = 0;
+      const xx = i % n, yy = (i / n) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = xx + dx, ny = yy + dy;
+        if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+        const j = ny * n + nx;
+        if (!seen[j] && isBg(j)) q.push(j);
+      }
+    }
+  }
+  const pixels = [];
+  for (let i = 0; i < n * n; i++) if (alpha[i]) pixels.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+  const pal = pixels.length ? medianCut(pixels, parseInt($('pcolors').value)) : [[0, 0, 0]];
+  for (let i = 0; i < n * n; i++) {
+    if (!alpha[i]) { d[i * 4 + 3] = 0; continue; }
+    const c = [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]];
+    let best = pal[0], bd = 1e9;
+    for (const p of pal) { const dd = cdist(c, p); if (dd < bd) { bd = dd; best = p; } }
+    d[i * 4] = best[0]; d[i * 4 + 1] = best[1]; d[i * 4 + 2] = best[2];
+  }
+  if ($('poutline').checked && $('pbg').checked) {
+    const out = [];
+    for (let y = 0; y < n; y++) for (let xx = 0; xx < n; xx++) {
+      const i = y * n + xx;
+      if (alpha[i]) continue;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+        const nx = xx + dx, ny = y + dy;
+        return nx >= 0 && ny >= 0 && nx < n && ny < n && alpha[ny * n + nx];
+      });
+      if (nb) out.push(i);
+    }
+    for (const i of out) { d[i * 4] = 20; d[i * 4 + 1] = 16; d[i * 4 + 2] = 28; d[i * 4 + 3] = 255; }
+  }
+  const P = $('portrait');
+  P.width = n; P.height = n;
+  P.getContext('2d').putImageData(id, 0, 0);
+}
+
+// ---------------- personagem 16x16 ----------------
+function hexToRgb(h) { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+function rgbToHex([r, g, b]) { return '#' + [r, g, b].map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''); }
+function darken(h, k = 0.72) { return rgbToHex(hexToRgb(h).map((v) => v * k)); }
+
+function buildHead() {
+  let rows = HEADS[$('hair').value].map((r) => r.split(''));
+  if ($('glasses').checked) {
+    for (const r of rows) {
+      const es = []; r.forEach((ch, i) => { if (ch === 'E') es.push(i); });
+      if (es.length >= 2) { const [e1, e2] = es; r[e1 - 1] = 'G'; r[e1] = 'G'; r[e1 + 1] = 'O'; r[e2] = 'G'; if (r[e2 + 1] !== '.') r[e2 + 1] = 'G'; }
+    }
+  }
+  if ($('beard').checked) {
+    rows[7] = rows[7].map((ch) => (ch === 's' ? 'h' : ch));
+    const r6 = rows[6]; for (let i = r6.length - 1, n = 0; i >= 0 && n < 3; i--) if (r6[i] === 'S') { r6[i] = 'h'; n++; }
+  }
+  return rows.map((r) => r.join(''));
+}
+function palette() {
+  const S = $('cS').value, H = $('cH').value, C = $('cC').value;
+  const hp = CHARACTERS[parseInt($('hero').value)].pal;
+  return { O: '#14101c', E: '#14101c', W: hp.W || '#ffffff', K: hp.K || '#0e0e12', G: '#bfe9ff', V: '#40f0ff',
+    S, s: darken(S, 0.82), H, h: darken(H), C, c: darken(C), P: $('cP').value, B: $('cB').value, A: $('cA').value };
+}
+function buildSheet() {
+  const head = buildHead(), pal = palette();
+  const S = $('sheet'), x = S.getContext('2d');
+  x.clearRect(0, 0, 64, 16);
+  const body = CHARACTERS[parseInt($('hero').value)].body || BODY_ROWS;
+  const legs = CHARACTERS[parseInt($('hero').value)].legs || LEG_FRAMES;
+  [0, 1, 2, 0].forEach((f, i) => drawMap(x, head.concat(body, legs[f]), pal, i * 16, 0));
+}
+let animT = 0;
+function drawPreview() {
+  const P = $('spritePrev'), x = P.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  x.clearRect(0, 0, 40, 28);
+  x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(13, 25, 11, 2);
+  const f = 1 + (Math.floor(animT * 8) % 2);
+  const sx = 10, sy = 10;
+  x.drawImage($('sheet'), f * 16, 0, 16, 16, sx, sy, 16, 16);
+  const ch = CHARACTERS[parseInt($('hero').value)];
+  x.save(); x.translate(sx + 11, sy + 8); drawWeaponLocal(x, ch.weapon, { atkT: 0 }); x.restore();
+}
+function loop(t) { animT = t / 1000; drawPreview(); requestAnimationFrame(loop); }
+
+function sampleMedian(x0, y0, x1, y1) {
+  const d = cropCtx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+  const ch = [[], [], []];
+  for (let i = 0; i < d.length; i += 4) { ch[0].push(d[i]); ch[1].push(d[i + 1]); ch[2].push(d[i + 2]); }
+  return ch.map((a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; });
+}
+function autoColors() {
+  if (!img) return;
+  $('cS').value = rgbToHex(sampleMedian(130, 175, 190, 215));   // bochechas / nariz
+  $('cH').value = rgbToHex(sampleMedian(120, 52, 200, 72));    // topo da cabeça
+  buildSheet();
+}
+
+function loadHeroPreset() {
+  const c = CHARACTERS[parseInt($('hero').value)];
+  const p = Object.assign({ A: '#e0b53a' }, c.pal);
+  $('cS').value = p.S; $('cH').value = p.H; $('cC').value = p.C; $('cP').value = p.P; $('cB').value = p.B; $('cA').value = p.A;
+  $('hair').value = Object.keys(HEADS).find((k) => HEADS[k] === c.head);
+  $('glasses').checked = false; $('beard').checked = false;
+  if (img) autoColors();
+  buildSheet();
+}
+
+// ---------------- downloads ----------------
+function download(canvas, name) {
+  canvas.toBlob((b) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, 'image/png');
+}
+$('dlPortrait').onclick = () => {
+  if (!img) { alert('Escolha uma foto primeiro.'); return; }
+  download($('portrait'), CHARACTERS[parseInt($('hero').value)].id + '_retrato.png');
+};
+$('dlSprite').onclick = () => download($('sheet'), CHARACTERS[parseInt($('hero').value)].id + '.png');
+
+// ---------------- liga tudo ----------------
+let pending = 0;
+function scheduleUpdate() { if (!pending) pending = requestAnimationFrame(() => { pending = 0; update(); }); }
+function update() { if (img) makePortrait(); buildSheet(); }
+
+CHARACTERS.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c.name + ' - ' + c.weaponName.toLowerCase(); $('hero').appendChild(o); });
+Object.keys(HEADS).forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = k; $('hair').appendChild(o); });
+$('hero').onchange = loadHeroPreset;
+['hair', 'glasses', 'beard', 'cS', 'cH', 'cC', 'cP', 'cB', 'cA'].forEach((id) => { $(id).oninput = buildSheet; $(id).onchange = buildSheet; });
+['psize', 'pcolors', 'pcontrast', 'psat', 'pbg', 'ptol', 'poutline'].forEach((id) => {
+  $(id).oninput = () => { const o = $(id + 'V'); if (o) o.textContent = $(id).value; scheduleUpdate(); };
+  $(id).onchange = $(id).oninput;
+});
+$('fromPhoto').onclick = () => { if (!img) { alert('Escolha uma foto primeiro.'); return; } autoColors(); };
+
+loadHeroPreset();
+redrawSrc();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

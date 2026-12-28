@@ -1,0 +1,60 @@
+{
+  "name": "the-last-human",
+  "productName": "THE LAST HUMAN",
+  "version": "1.0.0",
+  "description": "THE LAST HUMAN - um jogo de Carlos Daniel",
+  "author": "Carlos Daniel",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "jogar": "electron .",
+    "test": "node testes/rodar.js",
+    "versao": "node scripts/versao.js",
+    "nova-correcao": "npm version patch --no-git-tag-version && node scripts/versao.js",
+    "nova-novidade": "npm version minor --no-git-tag-version && node scripts/versao.js",
+    "nova-grande": "npm version major --no-git-tag-version && node scripts/versao.js",
+    "gerar-exe": "node scripts/versao.js && electron-builder --win portable --x64",
+    "preparar-celular": "node scripts/versao.js && node scripts/preparar-www.js && npx cap sync android",
+    "gerar-pc-venda": "node scripts/versao.js && electron-builder --win dir --x64 && node scripts/empacotar-pc.js",
+    "gerar-apk-venda": "npm run preparar-celular && cd android && .\\gradlew.bat assembleRelease && cd .. && node scripts/copiar-apk.js venda",
+    "gerar-venda": "node scripts/versao.js && npm test && npm run gerar-pc-venda && npm run gerar-apk-venda",
+    "gerar-apk": "npm run preparar-celular && cd android && .\\gradlew.bat assembleDebug && cd .. && node scripts/copiar-apk.js"
+  },
+  "build": {
+    "compression": "normal",
+    "appId": "com.carlosdaniel.thelasthuman",
+    "productName": "THE LAST HUMAN",
+    "copyright": "Carlos Daniel",
+    "directories": {
+      "output": "dist",
+      "buildResources": "electron"
+    },
+    "files": [
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "assets/**/*",
+      "electron/main.js",
+      "electron/preload.js",
+      "!assets/personagens/modelos/**/*"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "electron/icon.ico"
+    },
+    "portable": {
+      "artifactName": "THE LAST HUMAN.exe"
+    }
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}
