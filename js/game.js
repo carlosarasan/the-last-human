@@ -294,8 +294,6 @@ const STATES = {
       Font.draw(ctx, 'FEITO POR', 124, 70, '#ffd040', 1, 'left', '#000');
       Font.draw(ctx, 'CARLOS DANIEL', 124, 82, '#ffffff', 2, 'left', '#000');
       Font.draw(ctx, 'DESENVOLVIDO POR CARLOS DANIEL', 124, 104, '#c8c0e0', 1, 'left', '#000');
-      Font.draw(ctx, 'MÚSICA: IA', 124, 116, '#8a80a8', 1, 'left', '#000');
-      Font.draw(ctx, 'IMAGENS GERADAS POR IA', 124, 126, '#8a80a8', 1, 'left', '#000');
       Font.draw(ctx, 'ELENCO', VW / 2, 146, '#ffd040', 1, 'center', '#000');
       Font.draw(ctx, CHARACTERS.map((c) => c.name).join('  ·  ').replace(/·/g, '|'), VW / 2, 158, '#ffffff', 1, 'center', '#000');
       Font.draw(ctx, 'NENHUMA GELADEIRA FOI FERIDA NA PRODUÇÃO DESTE JOGO.', VW / 2, 178, '#8a80a8', 1, 'center', '#000');
